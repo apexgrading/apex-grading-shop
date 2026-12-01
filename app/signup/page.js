@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { getBotToken } from "../../lib/bot-token";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -21,7 +22,7 @@ export default function SignUpPage() {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password, subscribe }),
+        body: JSON.stringify({ email, password, subscribe, botToken: await getBotToken() }),
       });
       const json = await res.json();
       if (!res.ok) {

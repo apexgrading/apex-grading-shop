@@ -5,6 +5,7 @@ import { randomBytes, createHash } from "crypto";
 import { hashPassword, newSessionToken, sessionExpiry, SESSION_COOKIE } from "../../../../lib/auth";
 import { sendEmail, accountConfirmationHtml, adminNotificationHtml, SITE_URL } from "../../../../lib/email";
 import { checkRateLimit, recordFailedAttempt, getClientIp } from "../../../../lib/rate-limit";
+import { guardPublicForm } from "../../../../lib/bot-check";
 
 export async function POST(request) {
   const ip = getClientIp(request);
@@ -27,6 +28,10 @@ export async function POST(request) {
       { status: 400 }
     );
   }
+
+  // same human check + spam-email check as the newsletter form
+  const blocked = await guardPublicForm(request, body, "signup-check", { perHour: 10 });
+  if (blocked) return NextResponse.json({ error: blocked.error }, { status: blocked.status });
 
   if (await getUserByEmail(email)) {
     return NextResponse.json({ error: "An account with that email already exists." }, { status: 409 });
